@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Simulation Model</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16161a;
+      --border: #2a2a32;
+      --accent: #c8f05a;
+      --accent2: #5af0c8;
+      --text: #e8e8ec;
+      --muted: #6b6b7a;
+      --danger: #f05a7a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(200,240,90,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 80% 90%, rgba(90,240,200,0.06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    header {
+      margin-bottom: 2.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.25rem 0.7rem;
+      border-radius: 2px;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .subtitle {
+      margin-top: 0.6rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 400;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .card-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.4rem;
+    }
+
+    .inputs-grid {
+      display: grid;
+      gap: 1.4rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .field label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field label .val {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 400;
+    }
+
+    .slider-wrap {
+      position: relative;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1px var(--accent);
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]:hover::-webkit-slider-thumb {
+      transform: scale(1.2);
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .track-fill {
+      position: absolute;
+      height: 4px;
+      background: var(--accent);
+      border-radius: 2px;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    .run-btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--accent);
+      color: #0d0d0f;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+      margin-top: 0.4rem;
+    }
+
+    .run-btn:hover {
+      background: #d9ff6b;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(200,240,90,0.25);
+    }
+
+    .run-btn:active { transform: translateY(0); }
+
+    /* Result card */
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      display: none;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .result-card.visible { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.8rem;
+    }
+
+    .result-value {
+      font-size: clamp(2.5rem, 8vw, 4rem);
+      font-weight: 800;
+      color: var(--accent2);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .result-unit {
+      font-size: 1rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 0.4rem;
+    }
+
+    .result-breakdown {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    .breakdown-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .breakdown-item .bi-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .breakdown-item .bi-val {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .confidence-bar {
+      margin-top: 1.5rem;
+    }
+
+    .conf-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bar-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      border-radius: 3px;
+      transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      width: 0%;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── HOW TO SWAP DATA ── */
+    .info-box {
+      background: rgba(200,240,90,0.04);
+      border: 1px dashed rgba(200,240,90,0.2);
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 1.2rem;
+    }
+
+    .info-box strong { color: var(--accent); font-weight: 500; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">Simulation Model · Demo</div>
+    <h1>Predict Your <span>Outcome</span></h1>
+    <p class="subtitle">Adjust the three input variables below and run the simulation.</p>
+  </header>
+
+  <!-- HOW TO CUSTOMISE (visible on page, easy to find) -->
+  <div class="info-box">
+    <strong>// DEMO MODE</strong> — Replace the labels, min/max ranges, and formula inside
+    <strong>runSimulation()</strong> with your own data &amp; model. See comments in the source.
+  </div>
+
+  <div class="card">
+    <div class="card-title">// Input Variables</div>
+    <div class="inputs-grid">
+
+      <!-- VARIABLE 1 — swap label, min, max, unit -->
+      <div class="field">
+        <label>
+          Variable A <span class="val" id="val-a">50</span>
+        </label>
+        <div class="slider-wrap">
+          <input type="range" id="slider-a" min="0" max="100" value="50"
+                 oninput="updateSlider('a', this.value)"/>
+        </div>
+        <div class="range-labels"><span>0</span><span>100</span></div>
+      </div>
+
+      <!-- VARIABLE 2 -->
+      <div class="field">
+        <label>
+          Variable B <span class="val" id="val-b">50</span>
+        </label>
+        <div class="slider-wrap">
+          <input type="range" id="slider-b" min="0" max="100" value="50"
+                 oninput="updateSlider('b', this.value)"/>
+        </div>
+        <div class="range-labels"><span>0</span><span>100</span></div>
+      </div>
+
+      <!-- VARIABLE 3 -->
+      <div class="field">
+        <label>
+          Variable C <span class="val" id="val-c">50</span>
+        </label>
+        <div class="slider-wrap">
+          <input type="range" id="slider-c" min="0" max="100" value="50"
+                 oninput="updateSlider('c', this.value)"/>
+        </div>
+        <div class="range-labels"><span>0</span><span>100</span></div>
+      </div>
+
+    </div>
+
+    <button class="run-btn" onclick="runSimulation()">▶ Run Simulation</button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-card" id="result-card">
+    <div class="result-label">// Predicted Output</div>
+    <div>
+      <span class="result-value" id="result-value">—</span>
+      <span class="result-unit" id="result-unit">units</span>
+    </div>
+
+    <div class="result-breakdown">
+      <div class="breakdown-item">
+        <span class="bi-label">Variable A</span>
+        <span class="bi-val" id="bd-a">—</span>
+      </div>
+      <div class="breakdown-item">
+        <span class="bi-label">Variable B</span>
+        <span class="bi-val" id="bd-b">—</span>
+      </div>
+      <div class="breakdown-item">
+        <span class="bi-label">Variable C</span>
+        <span class="bi-val" id="bd-c">—</span>
+      </div>
+    </div>
+
+    <div class="confidence-bar">
+      <div class="conf-label">
+        <span>Model Confidence</span>
+        <span id="conf-pct">—</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built with a static HTML simulation model ·
+    <a href="https://pages.github.com/" target="_blank">GitHub Pages</a>
+  </footer>
+</div>
+
+<script>
+  // ─────────────────────────────────────────────────────────────────
+  //  HOW TO CUSTOMISE THIS MODEL
+  //
+  //  1. Change slider labels:
+  //     Find "Variable A / B / C" in the HTML and rename them.
+  //
+  //  2. Change slider ranges (min / max):
+  //     Find <input type="range" id="slider-a" min="0" max="100" ...>
+  //     and adjust min/max for each variable.
+  //
+  //  3. Swap in your own prediction formula:
+  //     Find the section labelled "YOUR MODEL FORMULA" below.
+  //     Replace the demo formula with your own equation or
+  //     coefficients from your regression/ML model.
+  //
+  //  4. Change the output unit:
+  //     Find `resultUnit` below and replace "units" with e.g. "kg", "€", "%".
+  // ─────────────────────────────────────────────────────────────────
+
+  function updateSlider(id, value) {
+    document.getElementById('val-' + id).textContent = value;
+  }
+
+  function runSimulation() {
+    const a = parseFloat(document.getElementById('slider-a').value);
+    const b = parseFloat(document.getElementById('slider-b').value);
+    const c = parseFloat(document.getElementById('slider-c').value);
+
+    // ── YOUR MODEL FORMULA ────────────────────────────────────────
+    // Demo: simple weighted linear combination.
+    // Replace this with your real model coefficients, e.g.:
+    //   const predicted = 3.2 * a + 0.8 * b - 1.5 * c + 12.4;
+    const predicted = (0.5 * a) + (0.3 * b) + (0.2 * c);
+
+    // Confidence: demo uses normalized distance from midpoint.
+    // Replace with your model's actual R² or prediction interval.
+    const confidence = Math.min(99, Math.round(60 + Math.abs(a - 50) * 0.3
+                                                   + Math.abs(b - 50) * 0.2
+                                                   + Math.abs(c - 50) * 0.1));
+
+    // Output unit label
+    const resultUnit = 'units';
+    // ─────────────────────────────────────────────────────────────
+
+    // Update UI
+    document.getElementById('result-value').textContent = predicted.toFixed(1);
+    document.getElementById('result-unit').textContent  = resultUnit;
+    document.getElementById('bd-a').textContent = a;
+    document.getElementById('bd-b').textContent = b;
+    document.getElementById('bd-c').textContent = c;
+    document.getElementById('conf-pct').textContent = confidence + '%';
+
+    const card = document.getElementById('result-card');
+    card.classList.remove('visible');
+    void card.offsetWidth; // force reflow for re-animation
+    card.classList.add('visible');
+
+    setTimeout(() => {
+      document.getElementById('bar-fill').style.width = confidence + '%';
+    }, 50);
+  }
+</script>
+</body>
+</html>
